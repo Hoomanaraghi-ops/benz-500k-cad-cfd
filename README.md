@@ -23,6 +23,22 @@ The car is modelled at full scale (1:1, mm) and built from Python scripts throug
 
 The proportions follow the toy model, not factory drawings. It is a concept model, not a replica: the wheelbase, for example, is longer than on the original car, and most parts are solid bodies without real wall thickness.
 
+### In SolidWorks
+
+![Complete assembly in SolidWorks](images/sw-assembly-iso.jpg)
+
+| Ladder frame and axles | Straight-eight engine |
+|---|---|
+| ![Chassis part](images/sw-chassis.jpg) | ![Engine part](images/sw-engine.jpg) |
+
+| Wire-spoke wheel | Radiator grille |
+|---|---|
+| ![Wheel part](images/sw-wheel.jpg) | ![Radiator grille part](images/sw-grille.jpg) |
+
+![Interior part with seats and steering wheel](images/sw-interior.jpg)
+
+The feature tree on the left of each screenshot shows how the part is built up (feature names are in German).
+
 ## 2. Blender scene
 
 | Day | Night |
@@ -77,6 +93,20 @@ The values are estimates, not validated results:
 - No prism layers, so the boundary layer is not resolved
 - No mesh independence study
 - No comparison with wind tunnel data
+
+## Code
+
+| File | Purpose |
+|---|---|
+| [`code/solidworks/benz500k.py`](code/solidworks/benz500k.py) | Builds the parts and the assembly through the SolidWorks API, and handles export and CFD/Ansys preparation |
+| [`code/solidworks/werkstoffe_erzeugen.py`](code/solidworks/werkstoffe_erzeugen.py) | Creates the material definitions |
+| [`code/cfd-meshing/`](code/cfd-meshing/) | Wraps, repairs and meshes the outer hull for Fluent |
+
+**CAD scripts** need Windows, SolidWorks and `pywin32`. Each stage is run as `python benz500k.py <mode>`, for example `layout`, `rad`, `fahrgestell`, `motor`, `karosserie` or `baugruppe`.
+
+**Meshing scripts** run in this order: `vox.py` → `mesh.py L1 L2 SD` (mesh sizing arguments) → `vol.py` → `fix.py` → `peel.py` → `sm.py` → `write.py`. They read and write intermediate files in the working directory and are kept as they were used in the project, not as a packaged tool. The input geometry is not part of this repository.
+
+Code comments are in German.
 
 ## Next steps
 
