@@ -1,14 +1,15 @@
-# Mercedes-Benz 500 K Spezial Roadster (1936): CAD, Rendering and CFD
+# Mercedes-Benz 500 K Spezial Roadster (1936): CAD, Rendering, CFD and Crash
 
 ![Rendered model in a 1930s street scene](images/render-car.jpg)
 
-A personal project that takes a 1:24 die-cast toy car through a full engineering chain: parametric CAD in **SolidWorks**, visualisation in **Blender** and an external aerodynamics study in **Ansys Fluent**.
+A personal project that takes a 1:24 die-cast toy car through a full engineering chain: parametric CAD in **SolidWorks**, visualisation in **Blender**, an external aerodynamics study in **Ansys Fluent** and a first frontal crash model in **Abaqus**.
 
 | Stage | Tool | Output |
 |---|---|---|
 | CAD model | SolidWorks 2026 (Student), Python API | Part-by-part assembly, STEP and STL export |
 | Visualisation | Blender | 1930s street scene with day and night lighting |
 | Aerodynamics | Ansys Fluent 2027 R1 (Student) | Drag, lift, pressure and flow fields at 100 km/h |
+| Crash (first study) | Abaqus/Explicit 2026 (Learning Edition) | Deformation and plastic strain in a 50 km/h frontal impact |
 
 ## 1. CAD model
 
@@ -94,6 +95,21 @@ The values are estimates, not validated results:
 - No mesh independence study
 - No comparison with wind tunnel data
 
+## 4. Frontal crash (Abaqus/Explicit)
+
+![Frontal crash at 50 km/h, side and isometric view](images/crash-front.gif)
+
+A strongly simplified shell model of the car hits a rigid wall at 50 km/h (0 to 100 ms, shown in slow motion). Colours show the equivalent plastic strain.
+
+| Item | Setting |
+|---|---|
+| Model | Half model with symmetry, about 900 nodes (the Learning Edition allows 1000) |
+| Parts | Frame, body, fenders, running boards and bumper as shells; engine and wheels rigid |
+| Vehicle mass | 2500 kg (assumed) |
+| Tyres | Nonlinear spring against the wall (assumed stiffness) |
+
+In this model the car comes to a stop after about 60 ms. The results are qualitative only: the mesh is very coarse and not converged, material and mass data are assumptions, and nothing is compared with test data. It is not a statement about the safety of the real car.
+
 ## Code
 
 | File | Purpose |
@@ -111,12 +127,13 @@ Code comments are in German.
 ## Next steps
 
 - Mesh with prism layers and a mesh independence study
+- Crash model: finer mesh and a convergence check
 - Structural analysis in Ansys Mechanical: static load, modal analysis, frame torsion
 - Missing details: radiator star, horns, side exhaust pipes, opening doors
 
 ## How it was built
 
-I developed this project with the help of an AI assistant (Claude), which supported the CAD scripting, the scene and the simulation workflow.
+I developed this project with the help of an AI assistant (Claude), which supported the CAD scripting, the scene and the simulation workflows.
 
 ---
 
