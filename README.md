@@ -1,140 +1,94 @@
-# Mercedes-Benz 500 K Spezial Roadster (1936): CAD, Rendering, CFD and Crash
+# Mercedes-Benz 500 K Spezial Roadster (1936)
+**From a 1:24 die-cast model to three engineering models** · Hooman Araghi
 
-![Rendered model in a 1930s street scene](images/render-car.jpg)
+![Roadster render](images/render-car.jpg)
 
-A personal project that takes a 1:24 die-cast toy car through a full engineering chain: parametric CAD in **SolidWorks**, visualisation in **Blender**, an external aerodynamics study in **Ansys Fluent** and a first frontal crash model in **Abaqus**.
+How much of a wire-spoke wheel belongs in a simulation? I kept the spokes in the SolidWorks assembly, prescribed wheel rotation in Fluent and treated the wheels as rigid bodies in Abaqus. Each model answers a different question.
 
-| Stage | Tool | Output |
+| Question | Model | Result |
 |---|---|---|
-| CAD model | SolidWorks 2026 (Student), Python API | Part-by-part assembly, STEP and STL export |
-| Visualisation | Blender | 1930s street scene with day and night lighting |
-| Aerodynamics | Ansys Fluent 2027 R1 (Student) | Drag, lift, pressure and flow fields at 100 km/h |
-| Crash (first study) | Abaqus/Explicit 2026 (Learning Edition) | Deformation and plastic strain in a 50 km/h frontal impact |
+| Can I assemble the car from scripted components? | Python + SolidWorks | Full-scale assembly with a shared coordinate system |
+| How much power goes into overcoming drag at 100 km/h? | Closed exterior hull + Fluent | Approximately **19 kW** for this geometry |
+| How does the simplified structure deform on impact? | Shells + rigid bodies in Abaqus/Explicit | Qualitative deformation sequence over 100 ms |
 
-## 1. CAD model
+## Building the assembly
 
-The car is modelled at full scale (1:1, mm) and built from Python scripts through the SolidWorks API (pywin32).
+![SolidWorks assembly](images/sw-assembly-iso.jpg)
 
-- Parts: layout skeleton, wire-spoke wheels, ladder frame and axles, straight-eight engine with supercharger, body, fenders and running boards, spare wheels, windscreen and doors, interior, lights and bumpers, radiator grille
-- One shared coordinate system, so the assembly fits together without mates
-- Separate closed outer hull for the flow simulation
-- Materials assigned in SolidWorks and documented for later structural analysis
+I used the proportions of a die-cast car to build a full-scale concept in millimetres. A common layout positions the parts without assembly mates. The model measures **5,140 × 1,820 × 1,580 mm**, with a 3,660 mm wheelbase. The wheelbase exceeds that of the original vehicle. Most components are solid, so their geometry alone cannot establish realistic mass or sheet thickness.
 
-**Dimensions:** length 5140 mm, width 1820 mm, height 1580 mm, wheelbase 3660 mm.
-
-The proportions follow the toy model, not factory drawings. It is a concept model, not a replica: the wheelbase, for example, is longer than on the original car, and most parts are solid bodies without real wall thickness.
-
-### In SolidWorks
-
-![Complete assembly in SolidWorks](images/sw-assembly-iso.jpg)
-
-| Ladder frame and axles | Straight-eight engine |
+| Ladder frame and axles | Supercharged straight-eight |
 |---|---|
-| ![Chassis part](images/sw-chassis.jpg) | ![Engine part](images/sw-engine.jpg) |
+| ![Frame](images/sw-chassis.jpg) | ![Engine](images/sw-engine.jpg) |
+| **Wire-spoke wheel** | **Radiator grille** |
+| ![Wheel](images/sw-wheel.jpg) | ![Grille](images/sw-grille.jpg) |
 
-| Wire-spoke wheel | Radiator grille |
+[Interior](images/sw-interior.jpg) · Parts and assembly export to STEP and STL.
+
+## Turning detailed CAD into a flow model
+
+The detailed exterior was difficult to mesh directly. I created a separate closed hull, wrapped and voxelised it, then rebuilt the surface and generated a tetrahedral volume mesh. This smoothed small features and omitted the mirrors and steering wheel.
+
+| Static pressure | Streamlines |
 |---|---|
-| ![Wheel part](images/sw-wheel.jpg) | ![Radiator grille part](images/sw-grille.jpg) |
+| ![Surface pressure](images/cfd-pressure-iso.png) | ![Flow around the body](images/cfd-streamlines-iso.png) |
 
-![Interior part with seats and steering wheel](images/sw-interior.jpg)
+[Side pressure view](images/cfd-pressure-side.png) · [Side streamlines](images/cfd-streamlines-side.png) · [Velocity field](images/cfd-velocity.png)
 
-The feature tree on the left of each screenshot shows how the part is built up (feature names are in German).
+**Fluent setup** · Steady pressure-based solver, k–ω SST, 400 iterations. Half-domain symmetry, moving ground, wheels at 72.2 rad/s and a pressure outlet. The mesh contains 620,440 tetrahedra. Air density was 1.204 kg/m³ and dynamic viscosity was 1.825 × 10⁻⁵ Pa·s.
 
-## 2. Blender scene
+### Checking the reported loads
+
+At 27.8 m/s, the dynamic pressure is 465.2 Pa. The reported peak static pressure of 466 Pa is consistent with the expected stagnation pressure rise if both use the same free-stream reference. This local check cannot establish drag accuracy.
+
+| Full vehicle | Reported estimate | Recalculated from rounded coefficients |
+|---|---:|---:|
+| Drag, Cd ≈ 0.67 | ≈ 680 N | 685.8 N |
+| Lift, Cl ≈ +0.37 | ≈ 380 N upward | 378.7 N upward |
+| Aerodynamic power | ≈ 19 kW | 19.06 kW |
+
+Run [the arithmetic check](code/check_aero.py) with Python 3.8+ and no external packages.
+
+```bash
+python code/check_aero.py
+```
+
+The script uses q = ρV²/2, D = qACd, L = qACl and P = DV. The full frontal area of 2.20 m² already accounts for both halves. The extra digits show the arithmetic precision only. Rounding could explain the small differences. The original force histories would be needed to confirm that.
+
+**What remains uncertain** · The mesh lacks prism layers, and near-wall resolution has not been demonstrated. A useful next test would compare drag and lift histories across three mesh sizes with controlled wall treatment and reported y⁺. No wind-tunnel comparison is available.
+
+## Exploring frontal deformation
+
+![Equivalent plastic strain during a simulated frontal impact](images/crash-front.gif)
+
+At 50 km/h the simplified vehicle strikes a rigid wall. The animation shows equivalent plastic strain from 0 to 100 ms in slow motion. In this run the model stops after roughly 60 ms.
+
+I represented the frame, body, fenders, running boards and bumper with shells. The engine and wheels are rigid. A nonlinear spring approximates tyre contact with the wall. The symmetric half-model uses about 900 nodes under the Learning Edition limit of 1,000.
+
+The assumed full vehicle mass is 2,500 kg. Material properties and tyre stiffness are assumptions. The coarse mesh and lack of test data limit interpretation to qualitative behaviour. No conclusion about real vehicle safety follows from this run. The next checks are energy balance and mesh sensitivity of the deformation sequence.
+
+## Visualising the design in Blender
 
 | Day | Night |
 |---|---|
-| ![Crossroads by day](images/scene-day.jpg) | ![Crossroads by night](images/scene-night.jpg) |
+| ![Daylight street scene](images/scene-day.jpg) | ![Night street scene](images/scene-night.jpg) |
 
-![Street in the evening](images/scene-evening.jpg)
+[Evening lighting](images/scene-evening.jpg) · The same street scene shows how the body contours read under different lighting.
 
-Cobbled street with shop fronts, trees, street lamps, signs and a traffic light.
+## Running the project scripts
 
-## 3. Aerodynamics (CFD)
+- [CAD generator](code/solidworks/benz500k.py) requires Windows, SolidWorks 2026 Student and pywin32. Run individual stages with `python benz500k.py <mode>`. Examples include `layout`, `rad`, `fahrgestell`, `motor`, `karosserie` and `baugruppe`.
+- [Material definitions](code/solidworks/werkstoffe_erzeugen.py) create the SolidWorks materials.
+- [Meshing scripts](code/cfd-meshing/) use trimesh, PyMeshLab, manifold3d and Gmsh. Run in order in a shared working directory with the source geometry available. L1, L2 and SD are mesh sizing arguments.
 
-### Setup
+```text
+vox.py → mesh.py L1 L2 SD → vol.py → fix.py → peel.py → sm.py → write.py
+```
 
-| Item | Setting |
-|---|---|
-| Solver | Steady, pressure-based, k-ω SST, 400 iterations |
-| Inflow | 27.8 m/s (100 km/h), air ρ = 1.204 kg/m³, μ = 1.825·10⁻⁵ Pa·s |
-| Domain | Half model with symmetry plane |
-| Boundaries | Moving ground, rotating wheels (72.2 rad/s), pressure outlet |
-| Mesh | 620,440 tetrahedra |
+The input geometry is absent from this repository. Only the arithmetic check above is self-contained. Original code comments are in German. Solver versions were Ansys Fluent 2027 R1 Student and Abaqus/Explicit 2026 Learning Edition.
 
-The CAD hull was too detailed to mesh directly, so it was wrapped, voxelised, remeshed and volume-meshed with a Python workflow (trimesh, PyMeshLab, manifold3d, Gmsh) before it went into Fluent.
+## Project scope
 
-### Results (full car, frontal area 2.20 m²)
+Independent, non-commercial study using student software licences. The geometry is based on a scale model, without factory drawings. Mercedes-Benz has no affiliation with this project and has not endorsed it.
 
-| Quantity | Value |
-|---|---|
-| Drag coefficient c_d | ≈ 0.67 |
-| Lift coefficient c_l | ≈ 0.37 (upwards) |
-| Drag force | ≈ 680 N |
-| Lift force | ≈ 380 N |
-| Power to overcome drag | ≈ 19 kW |
-
-A high drag coefficient is expected for an open roadster of this era with free-standing fenders and an upright windscreen. As a plausibility check, the maximum static pressure (466 Pa) matches the dynamic pressure of the free stream (465 Pa).
-
-| Surface pressure | Surface pressure, side |
-|---|---|
-| ![Pressure, isometric](images/cfd-pressure-iso.png) | ![Pressure, side](images/cfd-pressure-side.png) |
-
-| Streamlines | Streamlines, side |
-|---|---|
-| ![Streamlines, isometric](images/cfd-streamlines-iso.png) | ![Streamlines, side](images/cfd-streamlines-side.png) |
-
-![Velocity magnitude in the symmetry plane](images/cfd-velocity.png)
-
-### Limitations
-
-The values are estimates, not validated results:
-
-- Simplified hull without mirrors and steering wheel, small details smoothed
-- No prism layers, so the boundary layer is not resolved
-- No mesh independence study
-- No comparison with wind tunnel data
-
-## 4. Frontal crash (Abaqus/Explicit)
-
-![Frontal crash at 50 km/h, side and isometric view](images/crash-front.gif)
-
-A strongly simplified shell model of the car hits a rigid wall at 50 km/h (0 to 100 ms, shown in slow motion). Colours show the equivalent plastic strain.
-
-| Item | Setting |
-|---|---|
-| Model | Half model with symmetry, about 900 nodes (the Learning Edition allows 1000) |
-| Parts | Frame, body, fenders, running boards and bumper as shells; engine and wheels rigid |
-| Vehicle mass | 2500 kg (assumed) |
-| Tyres | Nonlinear spring against the wall (assumed stiffness) |
-
-In this model the car comes to a stop after about 60 ms. The results are qualitative only: the mesh is very coarse and not converged, material and mass data are assumptions, and nothing is compared with test data. It is not a statement about the safety of the real car.
-
-## Code
-
-| File | Purpose |
-|---|---|
-| [`code/solidworks/benz500k.py`](code/solidworks/benz500k.py) | Builds the parts and the assembly through the SolidWorks API, and handles export and CFD/Ansys preparation |
-| [`code/solidworks/werkstoffe_erzeugen.py`](code/solidworks/werkstoffe_erzeugen.py) | Creates the material definitions |
-| [`code/cfd-meshing/`](code/cfd-meshing/) | Wraps, repairs and meshes the outer hull for Fluent |
-
-**CAD scripts** need Windows, SolidWorks and `pywin32`. Each stage is run as `python benz500k.py <mode>`, for example `layout`, `rad`, `fahrgestell`, `motor`, `karosserie` or `baugruppe`.
-
-**Meshing scripts** run in this order: `vox.py` → `mesh.py L1 L2 SD` (mesh sizing arguments) → `vol.py` → `fix.py` → `peel.py` → `sm.py` → `write.py`. They read and write intermediate files in the working directory and are kept as they were used in the project, not as a packaged tool. The input geometry is not part of this repository.
-
-Code comments are in German.
-
-## Next steps
-
-- Mesh with prism layers and a mesh independence study
-- Crash model: finer mesh and a convergence check
-- Structural analysis in Ansys Mechanical: static load, modal analysis, frame torsion
-- Missing details: radiator star, horns, side exhaust pipes, opening doors
-
-## How it was built
-
-I developed this project with the help of an AI assistant (Claude), which supported the CAD scripting, the scene and the simulation workflows.
-
----
-
-*Private, non-commercial study project made with student software licences. Not affiliated with or endorsed by Mercedes-Benz.*
+Claude assisted with CAD scripting, scene creation and simulation workflows. ChatGPT assisted with this documentation and the aerodynamic arithmetic check.
