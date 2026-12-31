@@ -57,7 +57,7 @@ The script uses q = ρV²/2, D = qACd, L = qACl and P = DV. The full frontal are
 
 ![Drag and lift coefficient over 400 iterations](images/cfd-force-history.png)
 
-Over the last 100 iterations Cd stays within a 1.4 % band, while Cl still oscillates within a 7.7 % band. The lift value is therefore less certain than the drag value. Data: [force history](data/cfd-cdcl-history.out).
+Over the last 100 iterations the peak-to-peak range (maximum minus minimum, relative to the mean) is 1.4 % for Cd and 7.7 % for Cl. These figures describe fluctuation between iterations, not the error of the simulation. The lift value is less settled than the drag value. Data: [force history](data/cfd-cdcl-history.out).
 
 **What remains uncertain** · The mesh lacks prism layers, and near-wall resolution has not been demonstrated. A useful next test would compare drag and lift across three mesh sizes with controlled wall treatment and reported y⁺. No wind-tunnel comparison is available.
 
@@ -75,7 +75,7 @@ The assumed full vehicle mass is 2,500 kg. Material properties and tyre stiffnes
 
 ![Energy balance of the crash run](images/crash-energy.png)
 
-Total energy drifts by 2.8 % over the run. At the end, artificial (hourglass-control) energy is 9.8 % of internal energy, clearly above the usual guideline of about 5 %. This confirms that the run is only qualitative. A finer mesh is the obvious remedy, but the node limit of the Learning Edition prevents it here. Data: [energy histories](data/crash-energies.csv).
+Total energy drifts by 2.8 % over the run. At the end, artificial (hourglass-control) energy is 9.8 % of internal energy, clearly above the usual guideline of about 5 %. This confirms that the run is only qualitative. Further investigation should include mesh refinement and an assessment of element formulation and hourglass control; the node limit of the Learning Edition restricts refinement here. Data: [energy histories](data/crash-energies.csv).
 
 ## Visualising the design in Blender
 
