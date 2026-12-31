@@ -53,9 +53,13 @@ Run [the arithmetic check](code/check_aero.py) with Python 3.8+ and no external 
 python code/check_aero.py
 ```
 
-The script uses q = ρV²/2, D = qACd, L = qACl and P = DV. The full frontal area of 2.20 m² already accounts for both halves. The extra digits show the arithmetic precision only. Rounding could explain the small differences. The original force histories would be needed to confirm that.
+The script uses q = ρV²/2, D = qACd, L = qACl and P = DV. The full frontal area of 2.20 m² already accounts for both halves. The extra digits show the arithmetic precision only. The last solver iteration gives Cd = 0.669 and Cl = 0.375, which corresponds to 684 N drag and 383 N lift and agrees with the rounded estimates.
 
-**What remains uncertain** · The mesh lacks prism layers, and near-wall resolution has not been demonstrated. A useful next test would compare drag and lift histories across three mesh sizes with controlled wall treatment and reported y⁺. No wind-tunnel comparison is available.
+![Drag and lift coefficient over 400 iterations](images/cfd-force-history.png)
+
+Over the last 100 iterations Cd stays within a 1.4 % band, while Cl still oscillates within a 7.7 % band. The lift value is therefore less certain than the drag value. Data: [force history](data/cfd-cdcl-history.out).
+
+**What remains uncertain** · The mesh lacks prism layers, and near-wall resolution has not been demonstrated. A useful next test would compare drag and lift across three mesh sizes with controlled wall treatment and reported y⁺. No wind-tunnel comparison is available.
 
 ## Exploring frontal deformation
 
@@ -65,7 +69,13 @@ At 50 km/h the simplified vehicle strikes a rigid wall. The animation shows equi
 
 I represented the frame, body, fenders, running boards and bumper with shells. The engine and wheels are rigid. A nonlinear spring approximates tyre contact with the wall. The symmetric half-model uses about 900 nodes under the Learning Edition limit of 1,000.
 
-The assumed full vehicle mass is 2,500 kg. Material properties and tyre stiffness are assumptions. The coarse mesh and lack of test data limit interpretation to qualitative behaviour. No conclusion about real vehicle safety follows from this run. The next checks are energy balance and mesh sensitivity of the deformation sequence.
+The assumed full vehicle mass is 2,500 kg. Material properties and tyre stiffness are assumptions. The coarse mesh and lack of test data limit interpretation to qualitative behaviour. No conclusion about real vehicle safety follows from this run. 
+
+### Energy balance
+
+![Energy balance of the crash run](images/crash-energy.png)
+
+Total energy drifts by 2.8 % over the run. At the end, artificial (hourglass-control) energy is 9.8 % of internal energy, clearly above the usual guideline of about 5 %. This confirms that the run is only qualitative. A finer mesh is the obvious remedy, but the node limit of the Learning Edition prevents it here. Data: [energy histories](data/crash-energies.csv).
 
 ## Visualising the design in Blender
 
@@ -85,7 +95,9 @@ The assumed full vehicle mass is 2,500 kg. Material properties and tyre stiffnes
 vox.py → mesh.py L1 L2 SD → vol.py → fix.py → peel.py → sm.py → write.py
 ```
 
-The input geometry is absent from this repository. Only the arithmetic check above is self-contained. Original code comments are in German. Solver versions were Ansys Fluent 2027 R1 Student and Abaqus/Explicit 2026 Learning Edition.
+[The plot script](code/plots/plot_results.py) redraws the force history and energy balance from the files in `data/` (needs matplotlib).
+
+The input geometry is absent from this repository. Only the arithmetic check and the plot script are self-contained. Original code comments are in German. Solver versions were Ansys Fluent 2027 R1 Student and Abaqus/Explicit 2026 Learning Edition.
 
 ## Project scope
 
