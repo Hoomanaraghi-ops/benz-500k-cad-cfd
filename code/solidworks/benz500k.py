@@ -906,8 +906,7 @@ def bau_rad():
     if len(LAGEN_X) == 2:
         xa, xb = LAGEN_X.values()
         if abs(xa + xb) > 0.5:
-            print("       WARNUNG: Die beiden Speichenlagen liegen nicht symmetrisch (%+.1f / %+.1f mm). "
-                  "Bitte Ausgabe an Claude schicken." % (xa, xb))
+            print("       WARNUNG: Die beiden Speichenlagen liegen nicht symmetrisch (%+.1f / %+.1f mm)." % (xa, xb))
 
     koerper = []
     try:
